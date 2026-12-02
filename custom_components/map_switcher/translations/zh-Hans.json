@@ -1,0 +1,189 @@
+{
+  "title": "地图切换器",
+  "config": {
+    "step": {
+      "user": {
+        "title": "地图切换器"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "设置",
+        "data": {
+          "selected_provider_id": "当前底图"
+        }
+      }
+    },
+    "error": {
+      "provider_removed": "所选底图不存在或已被删除。"
+    }
+  },
+  "config_subentries": {
+    "basemap": {
+      "entry_type": "底图",
+      "initiate_flow": {
+        "user": "添加底图",
+        "reconfigure": "配置底图"
+      },
+      "step": {
+        "user": {
+          "title": "添加底图",
+          "data": {
+            "provider": "类型"
+          }
+        },
+        "baidu_vector_map": {
+          "title": "配置“{provider}”",
+          "description": "> 百度地图是百度于 2005 年 9 月发布的地图服务项目。\n\n> [控制台](https://lbsyun.baidu.com/apiconsole/key) · [服务条款](https://lbsyun.baidu.com/index.php?title=open/law) · [隐私政策](https://lbsyun.baidu.com/index.php?title=openprivacy)",
+          "data": {
+            "name": "名称",
+            "api_key": "百度地图 AK",
+            "map_contents": "地图内容",
+            "style_id": "样式 ID"
+          }
+        },
+        "amap_tile_map": {
+          "title": "配置“{provider}”",
+          "data": {
+            "name": "名称",
+            "map_type": "地图类型",
+            "map_contents": "地图内容",
+            "map_quality": "地图质量"
+          }
+        },
+        "baidu_tile_map": {
+          "title": "配置“{provider}”",
+          "data": {
+            "name": "名称",
+            "senior_mode": "长辈模式",
+            "map_contents": "地图内容",
+            "map_quality": "地图质量",
+            "map_quality_fixed": "地图质量"
+          }
+        },
+        "tianditu_tile_map": {
+          "title": "配置“{provider}”",
+          "description": "> 地理信息公共服务平台（天地图）是县级以上自然资源主管部门向社会提供各类在线地理信息公共服务、推动地理信息数据开放共享的政府网站，由国家级节点、省级（兵团）节点、市县级节点组成。\n\n> [控制台](https://cloudcenter.tianditu.gov.cn/center/development/myApp) · [服务条款](https://www.tianditu.gov.cn/about/service) · [版权声明](https://www.tianditu.gov.cn/about/copyright)",
+          "data": {
+            "name": "名称",
+            "api_key": "天地图 TK",
+            "map_type": "地图类型",
+            "map_contents": "地图内容"
+          }
+        },
+        "arcgis_imagery_tile_map": {
+          "title": "配置“{provider}”",
+          "description": "> 为全球大部分地区提供通常在近 3 至 5 年内采集的高分辨率卫星和航空影像。\n\n> [使用条款](https://links.esri.com/agol_tou) · [隐私声明](https://www.esri.com/en-us/privacy/privacy-statements/privacy-statement)",
+          "data": {
+            "name": "名称",
+            "tile_max_zoom": "瓦片最大缩放级别"
+          }
+        },
+        "custom_tile_map": {
+          "title": "配置“{provider}”",
+          "data": {
+            "name": "名称",
+            "tile_url": "瓦片 URL 模板",
+            "coordinate_system": "坐标系",
+            "tile_max_zoom": "瓦片最大缩放级别"
+          },
+          "data_description": {
+            "tile_url": "示例：`https://tiles.example.com/'{z}/{x}/{y}'.png`。",
+            "coordinate_system": "如果地图显示存在偏移，可以尝试切换坐标系。"
+          }
+        }
+      },
+      "error": {
+        "required_name": "请输入名称。",
+        "required_api_key": "请输入 API 密钥。",
+        "invalid_tile_url": "请输入带有主机名、使用 HTTP 或 HTTPS 的绝对 URL 模板，并用花括号标出 x、y、z 三个占位符。",
+        "invalid_tile_max_zoom": "请输入非负整数。"
+      },
+      "abort": {
+        "reconfigure_successful": "保存成功。"
+      }
+    }
+  },
+  "selector": {
+    "basemap_selection": {
+      "options": {
+        "disabled": "不启用"
+      }
+    },
+    "basemap_provider": {
+      "options": {
+        "baidu_vector_map": "百度地图",
+        "amap_tile_map": "高德地图",
+        "baidu_tile_map": "百度地图",
+        "tianditu_tile_map": "天地图",
+        "arcgis_imagery_tile_map": "ArcGIS",
+        "custom_tile_map": "自定义"
+      }
+    },
+    "basemap_category": {
+      "options": {
+        "tile": "瓦片",
+        "vector": "矢量"
+      }
+    },
+    "basemap_tag": {
+      "options": {
+        "road": "路网",
+        "imagery": "影像",
+        "terrain": "地形"
+      }
+    },
+    "baidu_vector_map_contents": {
+      "options": {
+        "poi_icon": "图标",
+        "building": "建筑"
+      }
+    },
+    "amap_map_type": {
+      "options": {
+        "road": "路网",
+        "imagery": "影像"
+      }
+    },
+    "amap_map_contents": {
+      "options": {
+        "land": "地块",
+        "roads": "道路",
+        "labels": "注记",
+        "buildings": "建筑"
+      }
+    },
+    "baidu_tile_map_contents": {
+      "options": {
+        "show_text": "文字"
+      }
+    },
+    "tianditu_map_contents": {
+      "options": {
+        "show_labels": "注记"
+      }
+    },
+    "map_quality": {
+      "options": {
+        "sd": "标清",
+        "hd": "高清"
+      }
+    },
+    "tianditu_map_type": {
+      "options": {
+        "vector": "路网",
+        "imagery": "影像",
+        "terrain": "地形"
+      }
+    },
+    "coordinate_system": {
+      "options": {
+        "wgs84": "WGS84",
+        "gcj02": "GCJ-02",
+        "bd09": "BD-09"
+      }
+    }
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "title": "Map Switcher",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Map Switcher"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "selected_provider_id": "Current basemap"
+        }
+      }
+    },
+    "error": {
+      "provider_removed": "The selected basemap does not exist or has been deleted."
+    }
+  },
+  "config_subentries": {
+    "basemap": {
+      "entry_type": "Basemap",
+      "initiate_flow": {
+        "user": "Add basemap",
+        "reconfigure": "Configure basemap"
+      },
+      "step": {
+        "user": {
+          "title": "Add basemap",
+          "data": {
+            "provider": "Type"
+          }
+        },
+        "baidu_vector_map": {
+          "title": "Configure {provider}",
+          "description": "> Baidu Maps is a mapping service launched by Baidu in September 2005.\n\n[Developer console](https://lbsyun.baidu.com/apiconsole/key) · [Terms of service](https://lbsyun.baidu.com/index.php?title=open/law) · [Privacy policy](https://lbsyun.baidu.com/index.php?title=openprivacy)",
+          "data": {
+            "name": "Name",
+            "api_key": "Baidu Maps API key (AK)",
+            "map_contents": "Map contents",
+            "style_id": "Style ID"
+          }
+        },
+        "amap_tile_map": {
+          "title": "Configure {provider}",
+          "data": {
+            "name": "Name",
+            "map_type": "Map type",
+            "map_contents": "Map contents",
+            "map_quality": "Map quality"
+          }
+        },
+        "baidu_tile_map": {
+          "title": "Configure {provider}",
+          "data": {
+            "name": "Name",
+            "senior_mode": "Senior mode",
+            "map_contents": "Map contents",
+            "map_quality": "Map quality",
+            "map_quality_fixed": "Map quality"
+          }
+        },
+        "tianditu_tile_map": {
+          "title": "Configure {provider}",
+          "description": "> Tianditu is a government platform through which natural resources authorities at or above the county level provide online geospatial information services to the public and promote open access to and sharing of geospatial data. It consists of national, provincial (including the Xinjiang Production and Construction Corps), and city and county nodes.\n\n[Developer console](https://cloudcenter.tianditu.gov.cn/center/development/myApp) · [Terms of service](https://www.tianditu.gov.cn/about/service) · [Copyright notice](https://www.tianditu.gov.cn/about/copyright)",
+          "data": {
+            "name": "Name",
+            "api_key": "Tianditu API key (TK)",
+            "map_type": "Map type",
+            "map_contents": "Map contents"
+          }
+        },
+        "arcgis_imagery_tile_map": {
+          "title": "Configure {provider}",
+          "description": "> This layer presents high-resolution satellite and aerial imagery, typically within 3-5 years of currency, for most of the world.\n\n[Terms of use](https://links.esri.com/agol_tou) · [Privacy statement](https://www.esri.com/en-us/privacy/privacy-statements/privacy-statement)",
+          "data": {
+            "name": "Name",
+            "tile_max_zoom": "Maximum tile zoom"
+          }
+        },
+        "custom_tile_map": {
+          "title": "Configure {provider}",
+          "data": {
+            "name": "Name",
+            "tile_url": "Tile URL template",
+            "coordinate_system": "Coordinate system",
+            "tile_max_zoom": "Maximum tile zoom"
+          },
+          "data_description": {
+            "tile_url": "Example: `https://tiles.example.com/'{z}/{x}/{y}'.png`.",
+            "coordinate_system": "If the map appears offset, try switching the coordinate system."
+          }
+        }
+      },
+      "error": {
+        "required_name": "Enter a name.",
+        "required_api_key": "Enter an API key.",
+        "invalid_tile_url": "Enter an absolute HTTP or HTTPS URL template with a hostname and placeholders for x, y, and z in braces.",
+        "invalid_tile_max_zoom": "Enter a non-negative integer."
+      },
+      "abort": {
+        "reconfigure_successful": "Settings saved."
+      }
+    }
+  },
+  "selector": {
+    "basemap_selection": {
+      "options": {
+        "disabled": "Disabled"
+      }
+    },
+    "basemap_provider": {
+      "options": {
+        "baidu_vector_map": "Baidu Maps",
+        "amap_tile_map": "Amap",
+        "baidu_tile_map": "Baidu Maps",
+        "tianditu_tile_map": "Tianditu",
+        "arcgis_imagery_tile_map": "ArcGIS",
+        "custom_tile_map": "Custom"
+      }
+    },
+    "basemap_category": {
+      "options": {
+        "tile": "Tiles",
+        "vector": "Vector"
+      }
+    },
+    "basemap_tag": {
+      "options": {
+        "road": "Road map",
+        "imagery": "Imagery",
+        "terrain": "Terrain"
+      }
+    },
+    "baidu_vector_map_contents": {
+      "options": {
+        "poi_icon": "Icons",
+        "building": "Buildings"
+      }
+    },
+    "amap_map_type": {
+      "options": {
+        "road": "Road map",
+        "imagery": "Imagery"
+      }
+    },
+    "amap_map_contents": {
+      "options": {
+        "land": "Land",
+        "roads": "Roads",
+        "labels": "Labels",
+        "buildings": "Buildings"
+      }
+    },
+    "baidu_tile_map_contents": {
+      "options": {
+        "show_text": "Text"
+      }
+    },
+    "tianditu_map_contents": {
+      "options": {
+        "show_labels": "Labels"
+      }
+    },
+    "map_quality": {
+      "options": {
+        "sd": "Standard definition",
+        "hd": "High definition"
+      }
+    },
+    "tianditu_map_type": {
+      "options": {
+        "vector": "Road map",
+        "imagery": "Imagery",
+        "terrain": "Terrain"
+      }
+    },
+    "coordinate_system": {
+      "options": {
+        "wgs84": "WGS84",
+        "gcj02": "GCJ-02",
+        "bd09": "BD-09"
+      }
+    }
+  }
+}

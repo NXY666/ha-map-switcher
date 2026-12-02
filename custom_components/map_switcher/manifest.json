@@ -1,0 +1,13 @@
+{
+  "domain": "map_switcher",
+  "name": "Map Switcher",
+  "codeowners": ["@NXY666"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "websocket_api"],
+  "documentation": "https://github.com/NXY666/ha-map-switcher",
+  "integration_type": "service",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/NXY666/ha-map-switcher/issues",
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
