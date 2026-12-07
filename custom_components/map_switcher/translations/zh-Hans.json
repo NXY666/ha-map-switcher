@@ -12,36 +12,39 @@
       "init": {
         "title": "设置",
         "data": {
-          "selected_provider_id": "当前底图"
+          "selected_provider_id": "当前地图"
         }
       }
     },
     "error": {
-      "provider_removed": "所选底图不存在或已被删除。"
+      "provider_removed": "所选地图不存在或已被删除。"
     }
   },
   "config_subentries": {
     "basemap": {
-      "entry_type": "底图",
+      "entry_type": "地图",
       "initiate_flow": {
-        "user": "添加底图",
-        "reconfigure": "配置底图"
+        "user": "添加地图",
+        "reconfigure": "配置地图"
       },
       "step": {
         "user": {
-          "title": "添加底图",
+          "title": "添加地图",
           "data": {
             "provider": "类型"
           }
         },
         "baidu_vector_map": {
           "title": "配置“{provider}”",
-          "description": "> 百度地图是百度于 2005 年 9 月发布的地图服务项目。\n\n> [控制台](https://lbsyun.baidu.com/apiconsole/key) · [服务条款](https://lbsyun.baidu.com/index.php?title=open/law) · [隐私政策](https://lbsyun.baidu.com/index.php?title=openprivacy)",
+          "description": "> [控制台](https://lbsyun.baidu.com/apiconsole/key) · [服务条款](https://lbsyun.baidu.com/index.php?title=open/law) · [隐私政策](https://lbsyun.baidu.com/index.php?title=openprivacy)",
           "data": {
             "name": "名称",
             "api_key": "百度地图 AK",
             "map_contents": "地图内容",
             "style_id": "样式 ID"
+          },
+          "data_description": {
+            "style_id": "样式 ID 在[个性化编辑器](https://lbsyun.baidu.com/customv2/index.html)中创建、发布样式后获取。"
           }
         },
         "amap_tile_map": {
@@ -57,15 +60,13 @@
           "title": "配置“{provider}”",
           "data": {
             "name": "名称",
-            "senior_mode": "长辈模式",
-            "map_contents": "地图内容",
-            "map_quality": "地图质量",
-            "map_quality_fixed": "地图质量"
+            "label_style": "注记样式",
+            "map_quality": "地图质量"
           }
         },
         "tianditu_tile_map": {
           "title": "配置“{provider}”",
-          "description": "> 地理信息公共服务平台（天地图）是县级以上自然资源主管部门向社会提供各类在线地理信息公共服务、推动地理信息数据开放共享的政府网站，由国家级节点、省级（兵团）节点、市县级节点组成。\n\n> [控制台](https://cloudcenter.tianditu.gov.cn/center/development/myApp) · [服务条款](https://www.tianditu.gov.cn/about/service) · [版权声明](https://www.tianditu.gov.cn/about/copyright)",
+          "description": "> [控制台](https://cloudcenter.tianditu.gov.cn/center/development/myApp) · [服务条款](https://www.tianditu.gov.cn/about/service) · [版权声明](https://www.tianditu.gov.cn/about/copyright)",
           "data": {
             "name": "名称",
             "api_key": "天地图 TK",
@@ -75,22 +76,22 @@
         },
         "arcgis_imagery_tile_map": {
           "title": "配置“{provider}”",
-          "description": "> 为全球大部分地区提供通常在近 3 至 5 年内采集的高分辨率卫星和航空影像。\n\n> [使用条款](https://links.esri.com/agol_tou) · [隐私声明](https://www.esri.com/en-us/privacy/privacy-statements/privacy-statement)",
+          "description": "> [使用条款](https://links.esri.com/agol_tou) · [隐私声明](https://www.esri.com/en-us/privacy/privacy-statements/privacy-statement)",
           "data": {
             "name": "名称",
-            "tile_max_zoom": "瓦片最大缩放级别"
+            "max_zoom": "最大缩放级别"
           }
         },
         "custom_tile_map": {
           "title": "配置“{provider}”",
           "data": {
             "name": "名称",
-            "tile_url": "瓦片 URL 模板",
+            "url_template": "URL 模板",
             "coordinate_system": "坐标系",
-            "tile_max_zoom": "瓦片最大缩放级别"
+            "max_zoom": "最大缩放级别"
           },
           "data_description": {
-            "tile_url": "示例：`https://tiles.example.com/'{z}/{x}/{y}'.png`。",
+            "url_template": "示例：`https://tiles.example.com/'{z}/{x}/{y}'.png`。",
             "coordinate_system": "如果地图显示存在偏移，可以尝试切换坐标系。"
           }
         }
@@ -98,8 +99,11 @@
       "error": {
         "required_name": "请输入名称。",
         "required_api_key": "请输入 API 密钥。",
-        "invalid_tile_url": "请输入带有主机名、使用 HTTP 或 HTTPS 的绝对 URL 模板，并用花括号标出 x、y、z 三个占位符。",
-        "invalid_tile_max_zoom": "请输入非负整数。"
+        "invalid_url_template": "请输入完整的 URL 模板。",
+        "missing_url_template_x": "模板中缺少 {x} 占位符。",
+        "missing_url_template_y": "模板中缺少 {y} 占位符。",
+        "missing_url_template_z": "模板中缺少 {z} 占位符。",
+        "invalid_max_zoom": "请输入非负整数。"
       },
       "abort": {
         "reconfigure_successful": "保存成功。"
@@ -137,8 +141,8 @@
     },
     "baidu_vector_map_contents": {
       "options": {
-        "poi_icon": "图标",
-        "building": "建筑"
+        "poi_icons": "图标",
+        "buildings": "建筑"
       }
     },
     "amap_map_type": {
@@ -155,14 +159,16 @@
         "buildings": "建筑"
       }
     },
-    "baidu_tile_map_contents": {
+    "baidu_tile_label_style": {
       "options": {
-        "show_text": "文字"
+        "hidden": "隐藏",
+        "normal": "常规",
+        "large": "大号"
       }
     },
     "tianditu_map_contents": {
       "options": {
-        "show_labels": "注记"
+        "labels": "注记"
       }
     },
     "map_quality": {

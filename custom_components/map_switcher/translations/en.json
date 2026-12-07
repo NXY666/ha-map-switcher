@@ -12,36 +12,39 @@
       "init": {
         "title": "Settings",
         "data": {
-          "selected_provider_id": "Current basemap"
+          "selected_provider_id": "Current map"
         }
       }
     },
     "error": {
-      "provider_removed": "The selected basemap does not exist or has been deleted."
+      "provider_removed": "The selected map does not exist or has been deleted."
     }
   },
   "config_subentries": {
     "basemap": {
-      "entry_type": "Basemap",
+      "entry_type": "Map",
       "initiate_flow": {
-        "user": "Add basemap",
-        "reconfigure": "Configure basemap"
+        "user": "Add map",
+        "reconfigure": "Configure map"
       },
       "step": {
         "user": {
-          "title": "Add basemap",
+          "title": "Add map",
           "data": {
             "provider": "Type"
           }
         },
         "baidu_vector_map": {
           "title": "Configure {provider}",
-          "description": "> Baidu Maps is a mapping service launched by Baidu in September 2005.\n\n[Developer console](https://lbsyun.baidu.com/apiconsole/key) · [Terms of service](https://lbsyun.baidu.com/index.php?title=open/law) · [Privacy policy](https://lbsyun.baidu.com/index.php?title=openprivacy)",
+          "description": "> [Developer console](https://lbsyun.baidu.com/apiconsole/key) · [Terms of service](https://lbsyun.baidu.com/index.php?title=open/law) · [Privacy policy](https://lbsyun.baidu.com/index.php?title=openprivacy)",
           "data": {
             "name": "Name",
             "api_key": "Baidu Maps API key (AK)",
             "map_contents": "Map contents",
             "style_id": "Style ID"
+          },
+          "data_description": {
+            "style_id": "Create and publish a style in the [Style Editor](https://lbsyun.baidu.com/customv2/index.html) to generate a `Style ID`."
           }
         },
         "amap_tile_map": {
@@ -57,15 +60,13 @@
           "title": "Configure {provider}",
           "data": {
             "name": "Name",
-            "senior_mode": "Senior mode",
-            "map_contents": "Map contents",
-            "map_quality": "Map quality",
-            "map_quality_fixed": "Map quality"
+            "label_style": "Label style",
+            "map_quality": "Map quality"
           }
         },
         "tianditu_tile_map": {
           "title": "Configure {provider}",
-          "description": "> Tianditu is a government platform through which natural resources authorities at or above the county level provide online geospatial information services to the public and promote open access to and sharing of geospatial data. It consists of national, provincial (including the Xinjiang Production and Construction Corps), and city and county nodes.\n\n[Developer console](https://cloudcenter.tianditu.gov.cn/center/development/myApp) · [Terms of service](https://www.tianditu.gov.cn/about/service) · [Copyright notice](https://www.tianditu.gov.cn/about/copyright)",
+          "description": "> [Developer console](https://cloudcenter.tianditu.gov.cn/center/development/myApp) · [Terms of service](https://www.tianditu.gov.cn/about/service) · [Copyright notice](https://www.tianditu.gov.cn/about/copyright)",
           "data": {
             "name": "Name",
             "api_key": "Tianditu API key (TK)",
@@ -75,22 +76,22 @@
         },
         "arcgis_imagery_tile_map": {
           "title": "Configure {provider}",
-          "description": "> This layer presents high-resolution satellite and aerial imagery, typically within 3-5 years of currency, for most of the world.\n\n[Terms of use](https://links.esri.com/agol_tou) · [Privacy statement](https://www.esri.com/en-us/privacy/privacy-statements/privacy-statement)",
+          "description": "> [Terms of use](https://links.esri.com/agol_tou) · [Privacy statement](https://www.esri.com/en-us/privacy/privacy-statements/privacy-statement)",
           "data": {
             "name": "Name",
-            "tile_max_zoom": "Maximum tile zoom"
+            "max_zoom": "Maximum zoom"
           }
         },
         "custom_tile_map": {
           "title": "Configure {provider}",
           "data": {
             "name": "Name",
-            "tile_url": "Tile URL template",
+            "url_template": "URL template",
             "coordinate_system": "Coordinate system",
-            "tile_max_zoom": "Maximum tile zoom"
+            "max_zoom": "Maximum zoom"
           },
           "data_description": {
-            "tile_url": "Example: `https://tiles.example.com/'{z}/{x}/{y}'.png`.",
+            "url_template": "Example: `https://tiles.example.com/'{z}/{x}/{y}'.png`.",
             "coordinate_system": "If the map appears offset, try switching the coordinate system."
           }
         }
@@ -98,8 +99,11 @@
       "error": {
         "required_name": "Enter a name.",
         "required_api_key": "Enter an API key.",
-        "invalid_tile_url": "Enter an absolute HTTP or HTTPS URL template with a hostname and placeholders for x, y, and z in braces.",
-        "invalid_tile_max_zoom": "Enter a non-negative integer."
+        "invalid_url_template": "Enter a complete URL template.",
+        "missing_url_template_x": "The template is missing the {x} placeholder.",
+        "missing_url_template_y": "The template is missing the {y} placeholder.",
+        "missing_url_template_z": "The template is missing the {z} placeholder.",
+        "invalid_max_zoom": "Enter a non-negative integer."
       },
       "abort": {
         "reconfigure_successful": "Settings saved."
@@ -137,8 +141,8 @@
     },
     "baidu_vector_map_contents": {
       "options": {
-        "poi_icon": "Icons",
-        "building": "Buildings"
+        "poi_icons": "Icons",
+        "buildings": "Buildings"
       }
     },
     "amap_map_type": {
@@ -155,14 +159,16 @@
         "buildings": "Buildings"
       }
     },
-    "baidu_tile_map_contents": {
+    "baidu_tile_label_style": {
       "options": {
-        "show_text": "Text"
+        "hidden": "Hidden",
+        "normal": "Normal",
+        "large": "Large"
       }
     },
     "tianditu_map_contents": {
       "options": {
-        "show_labels": "Labels"
+        "labels": "Labels"
       }
     },
     "map_quality": {

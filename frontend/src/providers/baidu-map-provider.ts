@@ -1,4 +1,9 @@
-import {MapProvider} from './map-provider.js';
+import type {CustomLayerInterface, Map as MapLibreMap} from 'maplibre-gl';
+import {withLoadContext} from '../framework/images.js';
+import {afterMainClear} from '../framework/render.js';
+import type {BasemapFactory, MapProvider} from './map-provider.js';
+
+type BaiduVectorSettings = {api_key: string; map_contents?: ('poi_icons' | 'buildings')[]; style_id?: string};
 
 const WEB_MERCATOR_WORLD_SIZE = 40075016.68557849;
 const ID = 'baidu-map';
@@ -6,28 +11,27 @@ const GL_STATE_PARAMETERS = ['CURRENT_PROGRAM', 'VERTEX_ARRAY_BINDING', 'ARRAY_B
 const GL_PIXEL_STORE_PARAMETERS = ['UNPACK_ALIGNMENT', 'UNPACK_FLIP_Y_WEBGL', 'UNPACK_PREMULTIPLY_ALPHA_WEBGL'];
 const STENCIL_PARAMETER_SUFFIXES = ['FUNC', 'REF', 'VALUE_MASK', 'WRITEMASK', 'FAIL', 'PASS_DEPTH_FAIL', 'PASS_DEPTH_PASS'];
 const GL_RESOURCE_TYPES = ['Buffer', 'Texture', 'Program', 'Shader', 'VertexArray', 'Framebuffer', 'Renderbuffer'];
-let sdkPromise;
+let sdkPromise: Promise<any> | undefined;
 
-export class BaiduMapProvider extends MapProvider {
-	constructor(settings) {
-		super();
+export class BaiduMapProvider implements MapProvider {
+	declare settings: BaiduVectorSettings;
+
+	constructor(settings: BaiduVectorSettings) {
 		this.settings = settings;
 	}
 
-	async prepare() {
-		this.sdk = await loadBaiduSDK(this.settings.api_key);
-	}
-
-	createBasemap(map) {
-		return {
+	async prepare(): Promise<BasemapFactory> {
+		const settings = this.settings;
+		const sdk = await loadBaiduSDK(settings.api_key);
+		return map => ({
 			sources: {},
-			layers: [new BaiduLayer(map, this.sdk, this.settings)],
+			layers: [new BaiduLayer(map, sdk, settings)],
 			projection: {type: 'mercator'}
-		};
+		});
 	}
 }
 
-function getBaiduView(map, sdk) {
+function getBaiduView(map: MapLibreMap, sdk: any): {zoom: number; center: [number, number]} {
 	const center = map.getCenter();
 	const webMercatorCenter = sdk.XYZProjection.transformPointArr([center.lng, center.lat], 'WGS84', 'EPSG3857');
 	const baiduPoints = [
@@ -39,7 +43,7 @@ function getBaiduView(map, sdk) {
 	const mercatorProjection = sdk.MercatorProjection;
 	const baiduCenter = mercatorProjection.convertLL2MC(baiduPoints[0]);
 	const latitude = Math.min(85, Math.abs(baiduPoints[0].lat));
-	const coefficients = mercatorProjection.LL2MC[mercatorProjection.LLBAND.findIndex((bound) => latitude >= bound)];
+	const coefficients = mercatorProjection.LL2MC[mercatorProjection.LLBAND.findIndex((bound: number) => latitude >= bound)];
 	const baiduMercatorPoints = baiduPoints.map((point) => mercatorProjection.convertor(point, coefficients));
 	const xUnitsPerMeter = Math.hypot(baiduMercatorPoints[1].lng - baiduMercatorPoints[0].lng, baiduMercatorPoints[1].lat - baiduMercatorPoints[0].lat);
 	const yUnitsPerMeter = Math.hypot(baiduMercatorPoints[2].lng - baiduMercatorPoints[0].lng, baiduMercatorPoints[2].lat - baiduMercatorPoints[0].lat);
@@ -49,7 +53,7 @@ function getBaiduView(map, sdk) {
 	return {zoom, center: [baiduCenter.lng, baiduCenter.lat]};
 }
 
-function prepareGL(gl) {
+function prepareGL(gl: WebGL2RenderingContext) {
 	gl.enable(gl.DEPTH_TEST);
 	gl.depthMask(true);
 	gl.depthFunc(gl.LEQUAL);
@@ -70,7 +74,7 @@ function prepareGL(gl) {
 }
 
 // 保存 GL 状态，执行绘制后恢复被修改的状态。
-function withGLState(gl, callback) {
+function withGLState<T>(gl: any, callback: () => T): T {
 	const savedParameters = Object.fromEntries(GL_STATE_PARAMETERS.map((name) => [name, gl.getParameter(gl[name])]));
 	const capabilities = [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.STENCIL_TEST];
 	const enabledCapabilities = capabilities.map((cap) => gl.isEnabled(cap));
@@ -118,8 +122,8 @@ function withGLState(gl, callback) {
 }
 
 // 加载官方脚本，不绕过 CSP。
-function loadScript(url) {
-	return new Promise((resolve) => {
+function loadScript(url: string) {
+	return new Promise<void>((resolve) => {
 		const script = document.createElement('script');
 		script.referrerPolicy = 'no-referrer';
 		script.onload = () => {
@@ -131,9 +135,9 @@ function loadScript(url) {
 	});
 }
 
-async function overrideMapConstructor(sdk) {
-	function installSlimMap(sdk, CoreMethods, WorkerManager, FeatureManager, JobScheduler) {
-		function SlimMap(container, options) {
+async function overrideMapConstructor(sdk: any) {
+	function installSlimMap(sdk: any, CoreMethods: any, WorkerManager: any, FeatureManager: any, JobScheduler: any) {
+		function SlimMap(this: any, container: HTMLElement, options: any) {
 			Object.getPrototypeOf(SlimMap.prototype).constructor.call(this);
 			this.container = container;
 			this.width = container.clientWidth;
@@ -156,7 +160,7 @@ async function overrideMapConstructor(sdk) {
 		}
 
 		SlimMap.prototype = sdk.Map.prototype;
-		SlimMap.prototype.checkResize = function () {
+		SlimMap.prototype.checkResize = function (this: any) {
 			const size = this.getContainerSize();
 			if (this.width === size.width && this.height === size.height) {
 				return;
@@ -169,17 +173,17 @@ async function overrideMapConstructor(sdk) {
 		sdk._register = [sdk._register[4], sdk._register[11]];
 		sdk.Map = SlimMap;
 	}
-	function identify(mapText, callbackText) {
+	function identify(mapText: string, callbackText: string) {
 		const identifier = '[$A-Z_a-z][$\\w]*';
-		const manager = property => mapText.match(new RegExp('this\\s*\\.\\s*' + property + '\\s*=\\s*new\\s+(' + identifier + ')\\s*\\('))[1];
-		const core = mapText.match(new RegExp('if\\s*\\(\\s*this\\s*\\.\\s*_renderType\\s*===\\s*["\\x27]webgl["\\x27]\\s*\\)[\\s\\S]*?\\.\\s*extend\\s*\\(\\s*this\\s*,\\s*(' + identifier + ')\\s*\\.\\s*prototype\\s*\\)'))[1];
-		const overlay = callbackText.match(new RegExp('(?:^|[;{}])\\s*new\\s+(' + identifier + ')\\s*\\(\\s*(' + identifier + ')\\s*\\)\\s*;'))[1];
+		const manager = (property: string) => mapText.match(new RegExp('this\\s*\\.\\s*' + property + '\\s*=\\s*new\\s+(' + identifier + ')\\s*\\('))![1];
+		const core = mapText.match(new RegExp('if\\s*\\(\\s*this\\s*\\.\\s*_renderType\\s*===\\s*["\\x27]webgl["\\x27]\\s*\\)[\\s\\S]*?\\.\\s*extend\\s*\\(\\s*this\\s*,\\s*(' + identifier + ')\\s*\\.\\s*prototype\\s*\\)'))![1];
+		const overlay = callbackText.match(new RegExp('(?:^|[;{}])\\s*new\\s+(' + identifier + ')\\s*\\(\\s*(' + identifier + ')\\s*\\)\\s*;'))![1];
 		return {core, worker: manager('_workerMgr'), feature: manager('_featureMgr'), scheduler: manager('jobScheduler'), overlay};
 	}
 
-	const originalModuleLoad = window._jsload;
-	await new Promise(resolve => {
-		window._jsload = function (name, source) {
+	const originalModuleLoad = (window as any)._jsload;
+	await new Promise<void>(resolve => {
+		(window as any)._jsload = function (this: Window, name: string, source: string) {
 			if (name === 'mapgl') {
 				source += `\n;(function (sdk) {
 					const names = (${identify.toString()})(sdk.Map.toString(), sdk._register[sdk._register.length - 1].toString());
@@ -189,7 +193,7 @@ async function overrideMapConstructor(sdk) {
 			}
 			const result = originalModuleLoad.call(this, name, source);
 			if (name === 'mapgl') {
-				window._jsload = originalModuleLoad;
+				(window as any)._jsload = originalModuleLoad;
 			}
 			return result;
 		};
@@ -198,7 +202,7 @@ async function overrideMapConstructor(sdk) {
 }
 
 // 从普通地图实例取得原型，只替换专用容器的绘制与调度入口。
-function installRenderBridge(bootstrapMap, sdk) {
+function installRenderBridge(bootstrapMap: any, sdk: any) {
 	const painterPrototype = Object.getPrototypeOf(bootstrapMap._webglPainter);
 	const scenePrototype = Object.getPrototypeOf(bootstrapMap._webglMapScene);
 	const workerManagerPrototype = Object.getPrototypeOf(bootstrapMap._workerMgr);
@@ -209,15 +213,15 @@ function installRenderBridge(bootstrapMap, sdk) {
 	Object.assign(painterPrototype, {
 		drawOfficial: originalDraw,
 
-		_initCanvas() {
+		_initCanvas(this: any) {
 			const host = this._map.container.__haBaiduHost;
 			this._resizeHandler();
 			return host.map.getCanvas();
 		},
 
-		_getWebGLContext() { return this._map.container.__haBaiduHost.gl; },
+		_getWebGLContext(this: any) { return this._map.container.__haBaiduHost.gl; },
 
-		_resizeHandler() {
+		_resizeHandler(this: any) {
 			const size = this._map.getSize();
 			this._width = size.width;
 			this._height = size.height;
@@ -225,30 +229,30 @@ function installRenderBridge(bootstrapMap, sdk) {
 
 		_handleContextStatus() {},
 
-		_initialize(...args) {
+		_initialize(this: any, ...args: any[]) {
 			const baiduMap = this._map, host = baiduMap.container.__haBaiduHost;
 			originalInitialize.apply(this, args);
 			const originalUpdateBackground = this.updateBackground;
-			this.updateBackground = (...args) => host.withBaiduGL(() => originalUpdateBackground.apply(this, args));
+			this.updateBackground = (...args: any[]) => host.withBaiduGL(() => originalUpdateBackground.apply(this, args));
 			for (const name of ['runJobs', 'runIdleOnlyJobs']) {
 				const originalRun = baiduMap.jobScheduler[name];
-				baiduMap.jobScheduler[name] = (...args) => host.withBaiduGL(() => originalRun.apply(baiduMap.jobScheduler, args));
+				baiduMap.jobScheduler[name] = (...args: any[]) => host.withBaiduGL(() => originalRun.apply(baiduMap.jobScheduler, args));
 			}
 		},
 
-		draw() {
+		draw(this: any) {
 			this._map.container.__haBaiduHost.requestRepaint();
 		}
 	});
 	Object.assign(scenePrototype, {
-		_init() {
+		_init(this: any) {
 			this._mapStatusIdle = true;
 			this._bind();
 			this._statusChanged = true;
 			this.startRenderThread();
 		},
 
-		startRenderThread() {
+		startRenderThread(this: any) {
 			const host = this._map.container.__haBaiduHost;
 			if (host.isRemoved || (host.isUpdatingFrame && !this._statusChanged)) {
 				return;
@@ -266,7 +270,7 @@ function installRenderBridge(bootstrapMap, sdk) {
 	});
 
 	const originalLoadTileData = workerManagerPrototype.loadTileData;
-	workerManagerPrototype.loadTileData = function (...args) {
+	workerManagerPrototype.loadTileData = function (this: any, ...args: any[]) {
 		const host = this.map.container.__haBaiduHost;
 		if (host.isRemoved) {
 			return;
@@ -277,7 +281,7 @@ function installRenderBridge(bootstrapMap, sdk) {
 			}
 			const originalPostMessage = worker.postMessage;
 			worker.__haBaiduHost = host;
-			worker.postMessage = function (message, ...transfer) {
+			worker.postMessage = function (this: any, message: any, ...transfer: any[]) {
 				if (message.action === 'loadTileData') {
 					message.referrer = '';
 				}
@@ -288,7 +292,7 @@ function installRenderBridge(bootstrapMap, sdk) {
 	};
 	for (const name of ['addTexture', 'updateTexture']) {
 		const original = textureAtlasPrototype[name];
-		textureAtlasPrototype[name] = function (...args) {
+		textureAtlasPrototype[name] = function (this: any, ...args: any[]) {
 			const host = this._gl.__haBaiduHost;
 			const result = host.withBaiduGL(() => original.apply(this, args));
 			host.needsRepaint = true;
@@ -299,12 +303,12 @@ function installRenderBridge(bootstrapMap, sdk) {
 }
 
 // 加载真实 v4 SDK 及其默认样式，通过普通地图初始化运行时模块。
-function loadBaiduSDK(apiKey) {
+function loadBaiduSDK(apiKey: string) {
 	return sdkPromise ??= (async () => {
 		const url = new URL('https://api.map.baidu.com/getscript');
 		url.searchParams.set('v', '4.0');
 		url.searchParams.set('ak', apiKey);
-		const sdk = window.BMapGL = {};
+		const sdk: any = (window as any).BMapGL = {};
 		Object.defineProperty(sdk, 'verify', {value() {}});
 		await loadScript(url.href);
 		await overrideMapConstructor(sdk);
@@ -323,9 +327,29 @@ function loadBaiduSDK(apiKey) {
 	})();
 }
 
-class BaiduLayer {
+class BaiduLayer implements CustomLayerInterface {
+	declare id: string;
+	declare type: 'custom';
+	declare renderingMode: '3d';
+	declare map: MapLibreMap;
+	declare sdk: any;
+	declare settings: BaiduVectorSettings;
+	declare glResources: Map<string, Set<unknown>>;
+	declare requestRepaint: () => void;
+	declare onViewChange: () => void;
+	declare gl: any;
+	declare stopAfterMainClear: () => void;
+	declare previousMinZoom: number;
+	declare previousFieldOfView: number;
+	declare baiduContainer: HTMLDivElement & {__haBaiduHost?: BaiduLayer};
+	declare baiduMap: any;
+	declare isRemoved: boolean | undefined;
+	declare isUpdatingFrame: boolean | undefined;
+	declare needsRepaint: boolean | undefined;
+	declare isGuardingGL: boolean | undefined;
+
 	// 初始化 MapLibre 百度图层状态。
-	constructor(map, sdk, settings) {
+	constructor(map: MapLibreMap, sdk: any, settings: BaiduVectorSettings) {
 		this.id = ID;
 		this.type = 'custom';
 		this.renderingMode = '3d';
@@ -343,38 +367,35 @@ class BaiduLayer {
 	}
 
 	// 创建有实际尺寸的离屏数据容器，绘图仅使用宿主 canvas。
-	onAdd(map, gl) {
+	onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
 		this.gl = gl;
 		this.previousMinZoom = map.getMinZoom();
 		map.setMinZoom(Math.max(2, this.previousMinZoom));
 		this.previousFieldOfView = map.getVerticalFieldOfView();
 		map.setVerticalFieldOfView(35);
 		// 宿主主帧清屏后先绘制底图，业务图层继续使用原绘制顺序。
-		const host = this, originalClear = gl.clear;
-		gl.clear = function (mask) {
-			const result = originalClear.call(this, mask);
-			const shouldDrawBaseMap = !host.isGuardingGL && (mask & gl.COLOR_BUFFER_BIT) && (mask & gl.DEPTH_BUFFER_BIT) && gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) === null;
-			if (shouldDrawBaseMap) {
+		const host = this;
+		this.stopAfterMainClear = afterMainClear(gl as WebGL2RenderingContext, () => {
+			if (!host.isGuardingGL) {
 				host.drawBaseMap();
 			}
-			return result;
+		});
+		(gl as any).__haBaiduHost = this;
+		(gl as any).extVertexArrayObject = {
+			createVertexArrayOES: () => (gl as WebGL2RenderingContext).createVertexArray(),
+			bindVertexArrayOES: (vao: WebGLVertexArrayObject | null) => (gl as WebGL2RenderingContext).bindVertexArray(vao),
+			deleteVertexArrayOES: (vao: WebGLVertexArrayObject | null) => (gl as WebGL2RenderingContext).deleteVertexArray(vao)
 		};
-		gl.__haBaiduHost = this;
-		gl.extVertexArrayObject = {
-			createVertexArrayOES: () => gl.createVertexArray(),
-			bindVertexArrayOES: (vao) => gl.bindVertexArray(vao),
-			deleteVertexArrayOES: (vao) => gl.deleteVertexArray(vao)
-		};
-		const baiduContainer = this.baiduContainer = document.createElement('div');
+		const baiduContainer: BaiduLayer['baiduContainer'] = this.baiduContainer = document.createElement('div');
 		baiduContainer.style.cssText = 'position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;';
 		baiduContainer.__haBaiduHost = this;
 		this.resizeContainer();
 		document.body.append(baiduContainer);
-		const {poi_icon: poiIcon = true, building = true, style_id: styleId} = this.settings;
+		const {map_contents: contents = ['poi_icons', 'buildings'], style_id: styleId} = this.settings;
 		this.withBaiduGL(() => {
 			this.baiduMap = new this.sdk.Map(baiduContainer, {
 				enableAdaptiveMinZoom: false,
-				displayOptions: {poiIcon, building, indoor: false},
+				displayOptions: {poiIcon: contents.includes('poi_icons'), building: contents.includes('buildings'), indoor: false},
 				restrictCenter: false,
 				...(styleId ? {style: {styleId}} : {})
 			});
@@ -396,7 +417,7 @@ class BaiduLayer {
 		const scene = this.baiduMap._webglMapScene;
 		clearTimeout(scene.statusIdleTimer);
 		const originalGetExtension = this.gl.getExtension;
-		this.gl.getExtension = (name) => name === 'WEBGL_lose_context' ? null : originalGetExtension.call(this.gl, name);
+		this.gl.getExtension = (name: string) => name === 'WEBGL_lose_context' ? null : originalGetExtension.call(this.gl, name);
 		this.withBaiduGL(() => this.baiduMap.destroy());
 		delete this.gl.getExtension;
 		this.isRemoved = true;
@@ -407,9 +428,10 @@ class BaiduLayer {
 			objects.clear();
 		}
 		this.baiduContainer.remove();
-		for (const name of ['extVertexArrayObject', '__haBaiduHost', 'clear']) {
+		for (const name of ['extVertexArrayObject', '__haBaiduHost']) {
 			delete this.gl[name];
 		}
+		this.stopAfterMainClear();
 		this.map.setMinZoom(this.previousMinZoom);
 		this.map.setVerticalFieldOfView(this.previousFieldOfView);
 	}
@@ -470,7 +492,7 @@ class BaiduLayer {
 	}
 
 	// 仅记录官方隔离调用创建的对象，不接管宿主帧外的资源。
-	withBaiduGL(callback) {
+	withBaiduGL<T>(callback: () => T): T | undefined {
 		if (this.isGuardingGL) {
 			return callback();
 		}
@@ -480,39 +502,26 @@ class BaiduLayer {
 		this.isGuardingGL = true;
 		const gl = this.gl, host = this;
 		// 受控绘制创建的图片在加载完成时恢复同一 GL 隔离环境。
-		const OriginalImage = window.Image,
-			onloadDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'onload');
-		window.Image = function (...args) {
-			const image = new OriginalImage(...args);
-			Object.defineProperty(image, 'onload', {
-				configurable: true, get() { return onloadDescriptor.get.call(this); }, set(listener) {
-					onloadDescriptor.set.call(this, function (event) {
-						return host.withBaiduGL(() => listener.call(this, event));
-					});
+		const result = withLoadContext((invoke) => host.withBaiduGL(invoke), () => {
+			for (const [name, objects] of this.glResources) {
+				for (const action of ['create', 'delete']) {
+					const method = action + name, original = gl[method];
+					gl[method] = function (this: WebGL2RenderingContext, ...args: any[]) {
+						const result = original.apply(this, args);
+						if (action === 'create') {
+							objects.add(result);
+						} else {
+							objects.delete(args[0]);
+						}
+						return result;
+					};
 				}
-			});
-			return image;
-		};
-		window.Image.prototype = OriginalImage.prototype;
-		for (const [name, objects] of this.glResources) {
-			for (const action of ['create', 'delete']) {
-				const method = action + name, original = gl[method];
-				gl[method] = function (...args) {
-					const result = original.apply(this, args);
-					if (action === 'create') {
-						objects.add(result);
-					} else {
-						objects.delete(args[0]);
-					}
-					return result;
-				};
 			}
-		}
-		const result = withGLState(gl, () => {
-			prepareGL(gl);
-			return callback();
+			return withGLState(gl, () => {
+				prepareGL(gl);
+				return callback();
+			});
 		});
-		window.Image = OriginalImage;
 		for (const name of this.glResources.keys()) {
 			delete gl['create' + name];
 			delete gl['delete' + name];

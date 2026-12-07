@@ -28,11 +28,10 @@ class _ProviderFields:
     def tags(self) -> list[str]:
         return []
 
-    def form_values(self, parameters: Mapping[str, Any]) -> dict[str, Any]:
-        return dict(parameters)
-
-    def validate(self, data: dict[str, Any]) -> dict[str, str]:
-        return {}
+    def parse_form(
+        self, values: Mapping[str, Any]
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        return dict(values), {}
 
 
 class _KeyFields(_ProviderFields):
@@ -44,15 +43,19 @@ class _KeyFields(_ProviderFields):
         ),
     }
 
-    def validate(self, data: dict[str, Any]) -> dict[str, str]:
-        return {} if data[CONF_API_KEY].strip() else {CONF_API_KEY: "required_api_key"}
+    def parse_form(
+        self, values: Mapping[str, Any]
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        if not values[CONF_API_KEY].strip():
+            return None, {CONF_API_KEY: "required_api_key"}
+        return super().parse_form(values)
 
 
 class _BaiduVectorFields(_KeyFields):
     """Configure a Baidu vector map."""
 
     category = "vector"
-    _MAP_CONTENTS = ("poi_icon", "building")
+    _MAP_CONTENTS = ("poi_icons", "buildings")
     fields = {
         **_KeyFields.fields,
         vol.Optional("map_contents", default=list(_MAP_CONTENTS)): selector.SelectSelector(
@@ -66,36 +69,22 @@ class _BaiduVectorFields(_KeyFields):
         vol.Optional("style_id", default=""): str,
     }
 
-    def form_values(self, parameters: Mapping[str, Any]) -> dict[str, Any]:
-        values = super().form_values(parameters)
-        values["map_contents"] = [option for option in self._MAP_CONTENTS if values.pop(option, True)]
-        return values
-
-    def validate(self, data: dict[str, Any]) -> dict[str, str]:
-        errors = super().validate(data)
-        if errors:
-            return errors
-
-        map_contents = data.pop("map_contents")
-        for option in self._MAP_CONTENTS:
-            data[option] = option in map_contents
-        return errors
-
 
 class _BaiduTileFields(_ProviderFields):
     """Configure a Baidu tile map."""
 
     fields = {
-        vol.Optional("map_contents", default=["show_text"]): selector.SelectSelector(
+        vol.Required("label_style", default="normal"): selector.SelectSelector(
             selector.SelectSelectorConfig(
-                options=["show_text"],
-                multiple=True,
-                translation_key="baidu_tile_map_contents",
-                mode=selector.SelectSelectorMode.LIST,
+                options=["hidden", "normal", "large"],
+                translation_key="baidu_tile_label_style",
+                mode=selector.SelectSelectorMode.DROPDOWN,
             )
         ),
         Required(
-            "map_quality", default="hd", visible={"field": "senior_mode", "value": False}
+            "map_quality",
+            default="hd",
+            visible={"field": "label_style", "operator": "not_eq", "value": "large"},
         ): selector.SelectSelector(
             selector.SelectSelectorConfig(
                 options=["sd", "hd"],
@@ -104,30 +93,7 @@ class _BaiduTileFields(_ProviderFields):
                 mode=selector.SelectSelectorMode.DROPDOWN,
             )
         ),
-        Optional(
-            "map_quality_fixed", default="hd", visible={"field": "senior_mode", "value": True}
-        ): selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=["hd"],
-                translation_key="map_quality",
-                mode=selector.SelectSelectorMode.DROPDOWN,
-                read_only=True,
-            )
-        ),
-        vol.Required("senior_mode", default=False): selector.BooleanSelector(),
     }
-
-    def form_values(self, parameters: Mapping[str, Any]) -> dict[str, Any]:
-        values = super().form_values(parameters)
-        values["map_contents"] = ["show_text"] if values.pop("show_text", True) else []
-        return values
-
-    def validate(self, data: dict[str, Any]) -> dict[str, str]:
-        data["show_text"] = "show_text" in data.pop("map_contents")
-        data.pop("map_quality_fixed", None)
-        if data["senior_mode"]:
-            data["map_quality"] = "hd"
-        return {}
 
 
 class _AmapTileFields(_ProviderFields):
@@ -170,11 +136,14 @@ class _AmapTileFields(_ProviderFields):
     def tags(self) -> list[str]:
         return [self._parameters.get("map_type", "road")]
 
-    def validate(self, data: dict[str, Any]) -> dict[str, str]:
-        if data["map_type"] == "imagery":
-            data.pop("map_contents", None)
-            data.pop("map_quality", None)
-        return {}
+    def parse_form(
+        self, values: Mapping[str, Any]
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        parameters = dict(values)
+        if parameters["map_type"] == "imagery":
+            parameters.pop("map_contents", None)
+            parameters.pop("map_quality", None)
+        return parameters, {}
 
 
 class _TiandituTileFields(_KeyFields):
@@ -185,14 +154,14 @@ class _TiandituTileFields(_KeyFields):
         **_KeyFields.fields,
         vol.Required("map_type", default="vector"): selector.SelectSelector(
             selector.SelectSelectorConfig(
-                options=["vector", "imagery", "terrain"],
+                options=["vector", "imagery"],
                 translation_key="tianditu_map_type",
                 mode=selector.SelectSelectorMode.DROPDOWN,
             )
         ),
-        vol.Optional("map_contents", default=["show_labels"]): selector.SelectSelector(
+        vol.Optional("map_contents", default=["labels"]): selector.SelectSelector(
             selector.SelectSelectorConfig(
-                options=["show_labels"],
+            options=["labels"],
                 multiple=True,
                 translation_key="tianditu_map_contents",
                 mode=selector.SelectSelectorMode.LIST,
@@ -205,42 +174,30 @@ class _TiandituTileFields(_KeyFields):
         map_type = self._parameters.get("map_type")
         return [] if map_type is None else [self._MAP_TYPE_TAGS[map_type]]
 
-    def form_values(self, parameters: Mapping[str, Any]) -> dict[str, Any]:
-        values = super().form_values(parameters)
-        values["map_contents"] = ["show_labels"] if values.pop("show_labels", True) else []
-        return values
-
-    def validate(self, data: dict[str, Any]) -> dict[str, str]:
-        errors = super().validate(data)
-        if errors:
-            return errors
-
-        data["show_labels"] = "show_labels" in data.pop("map_contents")
-        return errors
-
 
 class _TileZoomFields(_ProviderFields):
     """Configure the maximum tile zoom."""
 
-    _TILE_MAX_ZOOM = "tile_max_zoom"
+    _MAX_ZOOM = "max_zoom"
     fields = {
-        vol.Required(_TILE_MAX_ZOOM, default=19): selector.NumberSelector(),
+        vol.Required(_MAX_ZOOM, default=19): selector.NumberSelector(),
     }
 
-    def validate(self, data: dict[str, Any]) -> dict[str, str]:
-        zoom = data[self._TILE_MAX_ZOOM]
+    def parse_form(
+        self, values: Mapping[str, Any]
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        zoom = values[self._MAX_ZOOM]
         if zoom >= 0 and zoom % 1 == 0:
-            data[self._TILE_MAX_ZOOM] = int(zoom)
-            return {}
-        return {self._TILE_MAX_ZOOM: "invalid_tile_max_zoom"}
+            return {**values, self._MAX_ZOOM: int(zoom)}, {}
+        return None, {self._MAX_ZOOM: "invalid_max_zoom"}
 
 
 class _CustomTileFields(_TileZoomFields):
     """Configure a custom tile map."""
 
-    _TILE_URL = "tile_url"
+    _URL_TEMPLATE = "url_template"
     fields = {
-        vol.Required(_TILE_URL): str,
+        vol.Required(_URL_TEMPLATE): str,
         vol.Required("coordinate_system", default="wgs84"): selector.SelectSelector(
             selector.SelectSelectorConfig(
                 options=["wgs84", "gcj02", "bd09"],
@@ -251,22 +208,28 @@ class _CustomTileFields(_TileZoomFields):
         **_TileZoomFields.fields,
     }
 
-    def validate(self, data: dict[str, Any]) -> dict[str, str]:
-        value = data[self._TILE_URL]
+    def parse_form(
+        self, values: Mapping[str, Any]
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        value = values[self._URL_TEMPLATE]
         try:
             url = urlsplit(value)
             valid_url = (
                 url.scheme in {"http", "https"}
                 and bool(url.hostname)
                 and not any(char.isspace() for char in value)
-                and all(token in value for token in ("{x}", "{y}", "{z}"))
             )
         except ValueError:
             valid_url = False
-        errors = super().validate(data)
+        parameters, errors = super().parse_form(values)
         if not valid_url:
-            errors[self._TILE_URL] = "invalid_tile_url"
-        return errors
+            errors[self._URL_TEMPLATE] = "invalid_url_template"
+            return None, errors
+        for axis in ("x", "y", "z"):
+            if f"{{{axis}}}" not in value:
+                errors[self._URL_TEMPLATE] = f"missing_url_template_{axis}"
+                return None, errors
+        return parameters, errors
 
 
 _PROVIDER_FIELDS = {
@@ -357,15 +320,15 @@ class BasemapSubentryFlow(ConfigSubentryFlow):
 
         errors: dict[str, str] = {}
         if user_input is not None:
-            parameters = {
+            values = {
                 field.schema: user_input[field.schema]
                 for field in provider.fields
                 if field.schema in user_input or not isinstance(field, (Required, Optional))
             }
-            errors = provider.validate(parameters)
+            parameters, errors = provider.parse_form(values)
             if subentry is None and not user_input[CONF_NAME].strip():
                 errors[CONF_NAME] = "required_name"
-            if not errors:
+            if parameters is not None and not errors:
                 data = {CONF_PROVIDER: provider_type, CONF_PROVIDER_CONFIG: parameters}
                 if subentry is None:
                     return self.async_create_entry(title=user_input[CONF_NAME], data=data)
@@ -373,7 +336,7 @@ class BasemapSubentryFlow(ConfigSubentryFlow):
                     self._get_entry(), subentry, data=data, reason="reconfigure_successful"
                 )
         elif subentry is not None:
-            user_input = provider.form_values(subentry.data[CONF_PROVIDER_CONFIG])
+            user_input = subentry.data[CONF_PROVIDER_CONFIG]
 
         if subentry is None:
             translations = await async_get_translations(
