@@ -2,10 +2,13 @@
   "name": "map-switcher-frontend",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24.2.0"
+  },
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build",
-    "dev": "vite build --watch"
+    "typecheck": "tsc --noEmit -p frontend",
+    "build": "npm run typecheck && node build.js",
+    "dev": "node dev.js"
   },
   "dependencies": {
     "@deck.gl/geo-layers": "9.4.2",

@@ -1,5 +1,7 @@
 {
   "name": "Map Switcher",
   "country": "CN",
-  "homeassistant": "2026.11.0"
+  "homeassistant": "2026.11.0",
+  "zip_release": true,
+  "filename": "map_switcher.zip"
 }

@@ -1,4 +1,7 @@
 /files/
+/custom_components/**
+!/custom_components/map_switcher/
+!/custom_components/map_switcher/manifest.json
 .idea/
 .vscode/
 

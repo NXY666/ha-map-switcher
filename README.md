@@ -17,7 +17,9 @@ Home Assistant 地图切换集成。
 
 ### 手动安装
 
-下载本仓库，将 `custom_components/map_switcher` 文件夹复制到 Home Assistant 的 `config/custom_components/` 下，然后重启 Home Assistant。
+从 [GitHub Releases](https://github.com/NXY666/ha-map-switcher/releases) 下载发布版本附件中的 `map_switcher.zip`。
+
+将 ZIP 内容解压到 Home Assistant 的 `config/custom_components/map_switcher/`，确保 `manifest.json` 直接位于该目录下，然后重启 Home Assistant。
 
 ## 配置
 

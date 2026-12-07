@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version (e.g. 1.0.1)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.version }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate version and tag
+        shell: bash
+        run: |
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Version must have three non-negative integer components without leading zeros.' >&2
+            exit 1
+          fi
+          if git show-ref --verify --quiet "refs/tags/v$VERSION"; then
+            echo "Tag v$VERSION already exists." >&2
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Build integration
+        run: |
+          npm ci
+          npm run build
+
+      - name: Package integration
+        shell: bash
+        run: |
+          package_dir="$(mktemp -d "$RUNNER_TEMP/map-switcher.XXXXXX")"
+          cp -a custom_components/map_switcher/. "$package_dir/"
+          cd "$package_dir"
+          jq --arg version "$VERSION" '.version = $version' manifest.json > manifest.json.tmp
+          mv manifest.json.tmp manifest.json
+          zip -r "$RUNNER_TEMP/map_switcher.zip" . -x '__pycache__/*' '*/__pycache__/*'
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$VERSION"
+          previous_tag="$(git tag --list 'v[0-9]*' --sort=-version:refname | sed -n '1p')"
+          if [[ -n "$previous_tag" ]]; then
+            notes="[更新日志]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$previous_tag...$tag)"
+          else
+            notes='初始版本'
+          fi
+          gh release create "$tag" "$RUNNER_TEMP/map_switcher.zip" --notes "$notes" --target "$GITHUB_SHA"
