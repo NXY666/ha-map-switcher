@@ -17,17 +17,20 @@ const constructors = {
 
 type Constructors = typeof constructors;
 type ProviderId = keyof Constructors;
-type OptionsById = {[Id in ProviderId]: ConstructorParameters<Constructors[Id]>[0]};
+type OptionsById = { [Id in ProviderId]: ConstructorParameters<Constructors[Id]>[0] };
 
 export type EnabledConfig<Id extends ProviderId = ProviderId> = {
-	[Key in Id]: {enabled: true; provider: Key; provider_config: OptionsById[Key]}
+	[Key in Id]: { enabled: true; provider: Key; provider_config: OptionsById[Key] }
 }[Id];
 
-export type Config = {enabled: false} | EnabledConfig;
+export type Config = { enabled: false } | EnabledConfig;
 
-const providers: {[Id in ProviderId]: new (settings: OptionsById[Id]) => MapProvider} = constructors;
+const providers: { [Id in ProviderId]: new (settings: OptionsById[Id]) => MapProvider } = constructors;
 
-export function createProvider<Id extends ProviderId>({provider, provider_config: settings}: EnabledConfig<Id>): MapProvider {
+export function createProvider<Id extends ProviderId>({
+	provider,
+	provider_config: settings
+}: EnabledConfig<Id>): MapProvider {
 	if (!Object.prototype.hasOwnProperty.call(providers, provider)) {
 		throw new Error(`Unknown map provider: ${provider}`);
 	}

@@ -3,7 +3,7 @@ import {withLoadContext} from '../framework/images.js';
 import {afterMainClear} from '../framework/render.js';
 import type {BasemapFactory, MapProvider} from './map-provider.js';
 
-type BaiduVectorSettings = {api_key: string; map_contents?: ('poi_icons' | 'buildings')[]; style_id?: string};
+type BaiduVectorSettings = { api_key: string; map_contents?: ('poi_icons' | 'buildings')[]; style_id?: string };
 
 const WEB_MERCATOR_WORLD_SIZE = 40075016.68557849;
 const ID = 'baidu-map';
@@ -31,7 +31,7 @@ export class BaiduMapProvider implements MapProvider {
 	}
 }
 
-function getBaiduView(map: MapLibreMap, sdk: any): {zoom: number; center: [number, number]} {
+function getBaiduView(map: MapLibreMap, sdk: any): { zoom: number; center: [number, number] } {
 	const center = map.getCenter();
 	const webMercatorCenter = sdk.XYZProjection.transformPointArr([center.lng, center.lat], 'WGS84', 'EPSG3857');
 	const baiduPoints = [
@@ -173,12 +173,19 @@ async function overrideMapConstructor(sdk: any) {
 		sdk._register = [sdk._register[4], sdk._register[11]];
 		sdk.Map = SlimMap;
 	}
+
 	function identify(mapText: string, callbackText: string) {
 		const identifier = '[$A-Z_a-z][$\\w]*';
 		const manager = (property: string) => mapText.match(new RegExp('this\\s*\\.\\s*' + property + '\\s*=\\s*new\\s+(' + identifier + ')\\s*\\('))![1];
 		const core = mapText.match(new RegExp('if\\s*\\(\\s*this\\s*\\.\\s*_renderType\\s*===\\s*["\\x27]webgl["\\x27]\\s*\\)[\\s\\S]*?\\.\\s*extend\\s*\\(\\s*this\\s*,\\s*(' + identifier + ')\\s*\\.\\s*prototype\\s*\\)'))![1];
 		const overlay = callbackText.match(new RegExp('(?:^|[;{}])\\s*new\\s+(' + identifier + ')\\s*\\(\\s*(' + identifier + ')\\s*\\)\\s*;'))![1];
-		return {core, worker: manager('_workerMgr'), feature: manager('_featureMgr'), scheduler: manager('jobScheduler'), overlay};
+		return {
+			core,
+			worker: manager('_workerMgr'),
+			feature: manager('_featureMgr'),
+			scheduler: manager('jobScheduler'),
+			overlay
+		};
 	}
 
 	const originalModuleLoad = (window as any)._jsload;
@@ -329,23 +336,41 @@ function loadBaiduSDK(apiKey: string) {
 
 class BaiduLayer implements CustomLayerInterface {
 	declare id: string;
+
 	declare type: 'custom';
+
 	declare renderingMode: '3d';
+
 	declare map: MapLibreMap;
+
 	declare sdk: any;
+
 	declare settings: BaiduVectorSettings;
+
 	declare glResources: Map<string, Set<unknown>>;
+
 	declare requestRepaint: () => void;
+
 	declare onViewChange: () => void;
+
 	declare gl: any;
+
 	declare stopAfterMainClear: () => void;
+
 	declare previousMinZoom: number;
+
 	declare previousFieldOfView: number;
-	declare baiduContainer: HTMLDivElement & {__haBaiduHost?: BaiduLayer};
+
+	declare baiduContainer: HTMLDivElement & { __haBaiduHost?: BaiduLayer };
+
 	declare baiduMap: any;
+
 	declare isRemoved: boolean | undefined;
+
 	declare isUpdatingFrame: boolean | undefined;
+
 	declare needsRepaint: boolean | undefined;
+
 	declare isGuardingGL: boolean | undefined;
 
 	// 初始化 MapLibre 百度图层状态。
@@ -395,7 +420,11 @@ class BaiduLayer implements CustomLayerInterface {
 		this.withBaiduGL(() => {
 			this.baiduMap = new this.sdk.Map(baiduContainer, {
 				enableAdaptiveMinZoom: false,
-				displayOptions: {poiIcon: contents.includes('poi_icons'), building: contents.includes('buildings'), indoor: false},
+				displayOptions: {
+					poiIcon: contents.includes('poi_icons'),
+					building: contents.includes('buildings'),
+					indoor: false
+				},
 				restrictCenter: false,
 				...(styleId ? {style: {styleId}} : {})
 			});

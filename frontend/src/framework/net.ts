@@ -3,7 +3,7 @@ import type {Dispose} from './types.js';
 
 type FetchRule = (url: URL) => Response | undefined;
 
-const subscriptions = new Set<{rule: FetchRule}>();
+const subscriptions = new Set<{ rule: FetchRule }>();
 let restoreFetch: Dispose | undefined;
 
 function parseUrl(input: RequestInfo | URL): URL | undefined {
@@ -23,7 +23,9 @@ export function interceptFetch(rule: FetchRule): Dispose {
 				try {
 					for (const subscription of subscriptions) {
 						const response = subscription.rule(url);
-						if (response !== undefined) return Promise.resolve(response);
+						if (response !== undefined) {
+							return Promise.resolve(response);
+						}
 					}
 				} catch (error) {
 					return Promise.reject(error);

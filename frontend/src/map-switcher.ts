@@ -1,7 +1,7 @@
 import {replaceMap} from './basemap/replace-map.js';
 import type {Config} from './basemap/registry.js';
-import {whenConnected} from './framework/ha.js';
 import {createProvider} from './basemap/registry.js';
+import {whenConnected} from './framework/ha.js';
 
 (async () => {
 	const {conn} = await whenConnected();

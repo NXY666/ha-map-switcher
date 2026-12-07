@@ -22,8 +22,8 @@ const DEG = Math.PI / 180;
 const BAIDU_ZOOM_OFFSET = 18 - Math.log2(40075016.6856 / 512);
 
 type Point = [number, number];
-type Tile = {x: number; y: number; z: number};
-type TileMetadata = {bitmapBounds: [Point, Point, Point, Point]};
+type Tile = { x: number; y: number; z: number };
+type TileMetadata = { bitmapBounds: [Point, Point, Point, Point] };
 type CorrectedGrid = Exclude<TileGrid, 'wgs84'>;
 
 function normalizeLayers(grid: TileGrid, layers: readonly TileLayerSpec[]): RenderTileLayer[] {
@@ -31,8 +31,12 @@ function normalizeLayers(grid: TileGrid, layers: readonly TileLayerSpec[]): Rend
 	const prefix = native ? 'map-switcher' : 'map-switcher-corrected';
 	const baseId = native ? 'map-switcher-tiles' : 'map-switcher-corrected-base';
 	return layers.map((layer, index) => {
-		if (index === 0) return {...layer, id: baseId};
-		if (index === 1) return {...layer, id: `${prefix}-labels`};
+		if (index === 0) {
+			return {...layer, id: baseId};
+		}
+		if (index === 1) {
+			return {...layer, id: `${prefix}-labels`};
+		}
 		return {...layer, id: `${prefix}-layer-${index}`};
 	});
 }
@@ -42,7 +46,9 @@ function rasterBasemap(tileLayers: readonly RenderTileLayer[]): Basemap {
 	const layers: Basemap['layers'] = [];
 	for (const {id, template, maxZoom, minZoom} of tileLayers) {
 		const source: RasterSourceSpecification = {type: 'raster', tiles: [template], tileSize: 256, maxzoom: maxZoom};
-		if (minZoom !== undefined) source.minzoom = minZoom;
+		if (minZoom !== undefined) {
+			source.minzoom = minZoom;
+		}
 		sources[id] = source;
 		layers.push({id, type: 'raster', source: id});
 	}
@@ -79,7 +85,9 @@ async function prepareCorrectedBasemap(grid: CorrectedGrid, layers: readonly Ren
 		for (let step = 0; step < 4; step++) {
 			const forward = gcoord.transform(point, gcoord.WGS84, gcoord.GCJ02);
 			const dx = gcj[0] - forward[0], dy = gcj[1] - forward[1];
-			if (Math.max(Math.abs(dx), Math.abs(dy)) < 1e-8) break;
+			if (Math.max(Math.abs(dx), Math.abs(dy)) < 1e-8) {
+				break;
+			}
 			point = [point[0] + dx, point[1] + dy];
 		}
 		return point;
@@ -88,7 +96,9 @@ async function prepareCorrectedBasemap(grid: CorrectedGrid, layers: readonly Ren
 	function ranges(bounds: LngLatBounds, zoom: number) {
 		const limit = grid === 'bd09' ? 74 : 85.05112878;
 		const south = Math.max(-limit, bounds.getSouth()), north = Math.min(limit, bounds.getNorth());
-		if (north < south) return [];
+		if (north < south) {
+			return [];
+		}
 		const west = bounds.getWest(), east = bounds.getEast() + (bounds.getEast() < west ? 360 : 0);
 		const start = ((west + 180) % 360 + 360) % 360 - 180;
 		const end = start + east - west;
@@ -99,13 +109,17 @@ async function prepareCorrectedBasemap(grid: CorrectedGrid, layers: readonly Ren
 			let xmin = Math.floor(Math.min(...columns)) - 1, xmax = Math.floor(Math.max(...columns)) + 1;
 			let ymin = Math.floor(Math.min(...rows)) - 1, ymax = Math.floor(Math.max(...rows)) + 1;
 			if (grid === 'gcj02') {
-				xmin = Math.max(0, xmin); xmax = Math.min(2 ** zoom - 1, xmax);
-				ymin = Math.max(0, ymin); ymax = Math.min(2 ** zoom - 1, ymax);
+				xmin = Math.max(0, xmin);
+				xmax = Math.min(2 ** zoom - 1, xmax);
+				ymin = Math.max(0, ymin);
+				ymax = Math.min(2 ** zoom - 1, ymax);
 			} else {
 				const span = 256 * 2 ** (18 - zoom);
 				const lastColumn = Math.floor(20037726.37 / span), lastRow = Math.floor(12474104.17 / span);
-				xmin = Math.max(-lastColumn - 1, xmin); xmax = Math.min(lastColumn, xmax);
-				ymin = Math.max(-lastRow - 1, ymin); ymax = Math.min(lastRow, ymax);
+				xmin = Math.max(-lastColumn - 1, xmin);
+				xmax = Math.min(lastColumn, xmax);
+				ymin = Math.max(-lastRow - 1, ymin);
+				ymax = Math.min(lastRow, ymax);
 			}
 			return {xmin, xmax, ymin, ymax};
 		});
@@ -124,7 +138,9 @@ async function prepareCorrectedBasemap(grid: CorrectedGrid, layers: readonly Ren
 			for (let column = xmin; column <= xmax; column++) {
 				for (let row = ymin; row <= ymax; row++) {
 					const key = `${column},${row}`;
-					if (seen.has(key)) continue;
+					if (seen.has(key)) {
+						continue;
+					}
 					seen.add(key);
 					tiles.push({x: column, y: row, z: zoom});
 				}
@@ -145,6 +161,7 @@ async function prepareCorrectedBasemap(grid: CorrectedGrid, layers: readonly Ren
 
 	return map => {
 		let overlay: InstanceType<typeof MapLibreOverlay> | undefined;
+
 		function imageLayer({id, template, maxZoom}: RenderTileLayer, beforeId: string | undefined) {
 			class CorrectedTileset extends _Tileset2D {
 				override getTileIndices() {
@@ -154,22 +171,28 @@ async function prepareCorrectedBasemap(grid: CorrectedGrid, layers: readonly Ren
 				override getTileMetadata(index: Tile) {
 					const bitmapBounds = tileCoordinates(index);
 					const longitudes = bitmapBounds.map(([lng]) => lng), latitudes = bitmapBounds.map(([, lat]) => lat);
-					return {bitmapBounds, bbox: {
-						west: Math.min(...longitudes), south: Math.min(...latitudes),
-						east: Math.max(...longitudes), north: Math.max(...latitudes),
-					}};
+					return {
+						bitmapBounds, bbox: {
+							west: Math.min(...longitudes), south: Math.min(...latitudes),
+							east: Math.max(...longitudes), north: Math.max(...latitudes),
+						}
+					};
 				}
 			}
 
-			return new TileLayer<ImageBitmap | null, {beforeId?: string}>({
+			return new TileLayer<ImageBitmap | null, { beforeId?: string }>({
 				id, beforeId, TilesetClass: CorrectedTileset, minZoom: grid === 'bd09' ? 3 : 0,
 				refinementStrategy: 'no-overlap', maxRequests: 12,
 				async getTileData({index: {x, y, z}, signal}) {
 					const url = template.replaceAll('{z}', String(z)).replaceAll('{x}', String(x)).replaceAll('{y}', String(y));
 					const response = await fetch(url, {signal});
-					if (!response.ok) throw new Error(`${id} tile ${z}/${x}/${y}: HTTP ${response.status}`);
+					if (!response.ok) {
+						throw new Error(`${id} tile ${z}/${x}/${y}: HTTP ${response.status}`);
+					}
 					const bitmap = await createImageBitmap(await response.blob(), {premultiplyAlpha: 'none'});
-					if (!signal?.aborted) return bitmap;
+					if (!signal?.aborted) {
+						return bitmap;
+					}
 					bitmap.close();
 					return null;
 				},
@@ -185,11 +208,16 @@ async function prepareCorrectedBasemap(grid: CorrectedGrid, layers: readonly Ren
 			sources: {}, layers: [],
 			mount() {
 				const beforeId = map.getLayersOrder()[0];
-				overlay = new MapLibreOverlay({interleaved: true, layers: layers.map(layer => imageLayer(layer, beforeId))});
+				overlay = new MapLibreOverlay({
+					interleaved: true,
+					layers: layers.map(layer => imageLayer(layer, beforeId))
+				});
 				map.addControl(overlay);
 			},
 			unmount() {
-				if (overlay) map.removeControl(overlay);
+				if (overlay) {
+					map.removeControl(overlay);
+				}
 				overlay = undefined;
 			},
 		};
@@ -207,13 +235,17 @@ export abstract class TileMapProvider<Options> implements MapProvider {
 		return true;
 	}
 
-	protected abstract buildSpec(settings: Options): TileMapSpec;
-
 	async prepare(): Promise<BasemapFactory> {
 		const {grid, layers} = this.buildSpec(this.settings);
-		if (!layers.length) return () => ({sources: {}, layers: []});
+		if (!layers.length) {
+			return () => ({sources: {}, layers: []});
+		}
 		const renderLayers = normalizeLayers(grid, layers);
-		if (grid === 'wgs84') return () => rasterBasemap(renderLayers);
+		if (grid === 'wgs84') {
+			return () => rasterBasemap(renderLayers);
+		}
 		return prepareCorrectedBasemap(grid, renderLayers);
 	}
+
+	protected abstract buildSpec(settings: Options): TileMapSpec;
 }

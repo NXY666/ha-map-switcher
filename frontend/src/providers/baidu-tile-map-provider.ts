@@ -1,5 +1,5 @@
-import {TileMapProvider} from './tile-map-provider.js';
 import type {TileMapSpec} from './tile-map-provider.js';
+import {TileMapProvider} from './tile-map-provider.js';
 
 interface BaiduTileOptions {
 	label_style?: 'hidden' | 'normal' | 'large';

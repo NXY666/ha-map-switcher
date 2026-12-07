@@ -3,7 +3,7 @@ import {replaceValue} from './internal/restore.js';
 type RunLoad = (invoke: () => void) => void;
 type LoadListener = HTMLImageElement['onload'];
 
-let context: {runLoad: RunLoad | undefined} | undefined;
+let context: { runLoad: RunLoad | undefined } | undefined;
 
 function wrapLoad(image: HTMLImageElement, runLoad: RunLoad) {
 	const {get, set, enumerable} = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'onload')!;
@@ -38,7 +38,9 @@ export function withLoadContext<Result>(runLoad: RunLoad, work: () => Result): R
 	const restore = context ? undefined : replaceValue(window, 'Image', new Proxy(window.Image, {
 		construct(target, args, newTarget) {
 			const image: HTMLImageElement = Reflect.construct(target, args, newTarget);
-			if (scope.runLoad) wrapLoad(image, scope.runLoad);
+			if (scope.runLoad) {
+				wrapLoad(image, scope.runLoad);
+			}
 			return image;
 		},
 	}));

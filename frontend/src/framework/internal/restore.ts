@@ -12,7 +12,9 @@ export function replaceValue<T extends object, K extends keyof T>(target: T, key
 
 	let disposed = false;
 	return () => {
-		if (disposed) return;
+		if (disposed) {
+			return;
+		}
 		disposed = true;
 		const current = Object.getOwnPropertyDescriptor(target, key);
 		if (!current || !Object.hasOwn(current, 'value') || !Object.is(current.value, value)

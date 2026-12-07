@@ -1,5 +1,5 @@
-import {TileMapProvider} from './tile-map-provider.js';
 import type {TileLayerSpec, TileMapSpec} from './tile-map-provider.js';
+import {TileMapProvider} from './tile-map-provider.js';
 
 const AMAP_CONTENT_BITS = {land: 1, roads: 2, labels: 4, buildings: 8};
 const AMAP_LABEL_MAX_ZOOM = 18;
@@ -20,7 +20,11 @@ export class AmapTileMapProvider extends TileMapProvider<AmapTileOptions> {
 		return this.settings?.map_type !== 'imagery';
 	}
 
-	protected override buildSpec({map_type = 'road', map_contents = Object.keys(AMAP_CONTENT_BITS) as (keyof typeof AMAP_CONTENT_BITS)[], map_quality = 'hd'}: Partial<AmapTileOptions> = {}): TileMapSpec {
+	protected override buildSpec({
+		map_type = 'road',
+		map_contents = Object.keys(AMAP_CONTENT_BITS) as (keyof typeof AMAP_CONTENT_BITS)[],
+		map_quality = 'hd'
+	}: Partial<AmapTileOptions> = {}): TileMapSpec {
 		const grid = 'gcj02';
 		if (map_type === 'imagery') {
 			return {grid, layers: [{template: amapTileUrl(6, 1), maxZoom: 18}]};
@@ -28,7 +32,9 @@ export class AmapTileMapProvider extends TileMapProvider<AmapTileOptions> {
 
 		const mask = map_contents.reduce((bits, content) => bits | AMAP_CONTENT_BITS[content], 0);
 		const labels = AMAP_CONTENT_BITS.labels;
-		if (!mask) return {grid, layers: []};
+		if (!mask) {
+			return {grid, layers: []};
+		}
 		if (mask === labels) {
 			return {grid, layers: [{template: amapTileUrl(8, 1, labels), maxZoom: AMAP_LABEL_MAX_ZOOM}]};
 		}

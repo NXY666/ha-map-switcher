@@ -2,7 +2,7 @@ import type {Map as MapLibreMap, StyleSpecification} from 'maplibre-gl';
 import {replaceValue} from './internal/restore.js';
 import type {Dispose} from './types.js';
 
-type StyleRound = {mounting: boolean};
+type StyleRound = { mounting: boolean };
 type StyleSubscription = {
 	attach: (style: StyleSpecification) => void | Dispose;
 	round?: StyleRound;
@@ -17,7 +17,9 @@ function observeStyle(map: MapLibreMap) {
 	let round: StyleRound | undefined = {mounting: false};
 
 	function mountSubscription(subscription: StyleSubscription, current: StyleRound, style: StyleSpecification) {
-		if (round !== current || !subscriptions.has(subscription) || subscription.round === current) return;
+		if (round !== current || !subscriptions.has(subscription) || subscription.round === current) {
+			return;
+		}
 		subscription.round = current;
 		const dispose = subscription.attach(style);
 		if (round === current && subscriptions.has(subscription)) {
@@ -29,11 +31,17 @@ function observeStyle(map: MapLibreMap) {
 
 	function mount() {
 		const current = round;
-		if (!current || current.mounting) return;
+		if (!current || current.mounting) {
+			return;
+		}
 		const style = map.getStyle();
-		if (!style) return;
+		if (!style) {
+			return;
+		}
 		current.mounting = true;
-		for (const subscription of [...subscriptions]) mountSubscription(subscription, current, style);
+		for (const subscription of [...subscriptions]) {
+			mountSubscription(subscription, current, style);
+		}
 		current.mounting = false;
 	}
 
@@ -46,7 +54,9 @@ function observeStyle(map: MapLibreMap) {
 	const restore = replaceValue(map, 'setStyle', function (this: MapLibreMap, ...args: Parameters<MapLibreMap['setStyle']>) {
 		map.off('styledata', mount);
 		round = undefined;
-		for (const subscription of [...subscriptions]) unmountSubscription(subscription);
+		for (const subscription of [...subscriptions]) {
+			unmountSubscription(subscription);
+		}
 		if (subscriptions.size) {
 			round = {mounting: false};
 			map.once('styledata', mount);
@@ -63,7 +73,9 @@ function observeStyle(map: MapLibreMap) {
 		round = undefined;
 		const remaining = [...subscriptions];
 		subscriptions.clear();
-		for (const subscription of remaining) unmountSubscription(subscription);
+		for (const subscription of remaining) {
+			unmountSubscription(subscription);
+		}
 	}
 
 	map.on('style.load', mount);
@@ -76,11 +88,17 @@ function observeStyle(map: MapLibreMap) {
 			const current = round;
 			if (current) {
 				const style = map.getStyle();
-				if (style) mountSubscription(subscription, current, style);
+				if (style) {
+					mountSubscription(subscription, current, style);
+				}
 			}
 			return () => {
-				if (!subscriptions.delete(subscription)) return;
-				if (!subscriptions.size) stop();
+				if (!subscriptions.delete(subscription)) {
+					return;
+				}
+				if (!subscriptions.size) {
+					stop();
+				}
 				unmountSubscription(subscription);
 			};
 		},
@@ -97,10 +115,10 @@ export function onStyle(map: MapLibreMap, attach: (style: StyleSpecification) =>
 	return observer.subscribe(attach);
 }
 
-type HAMapEngine = {_map?: MapLibreMap; destroy: (...args: unknown[]) => unknown};
-type HAMapElement = Element & {_engine?: HAMapEngine};
-type MapSubscription = {attach: (map: MapLibreMap) => void | Dispose};
-type ObservedMap = {attachments: Map<MapSubscription, void | Dispose>; restore: Dispose};
+type HAMapEngine = { _map?: MapLibreMap; destroy: (...args: unknown[]) => unknown };
+type HAMapElement = Element & { _engine?: HAMapEngine };
+type MapSubscription = { attach: (map: MapLibreMap) => void | Dispose };
+type ObservedMap = { attachments: Map<MapSubscription, void | Dispose>; restore: Dispose };
 
 const mapSubscriptions = new Set<MapSubscription>();
 const observedMaps = new Map<MapLibreMap, ObservedMap>();
@@ -108,7 +126,9 @@ const destroyedMaps = new WeakSet<MapLibreMap>();
 
 function attachMap(map: MapLibreMap, observed: ObservedMap, subscription: MapSubscription) {
 	const {attachments} = observed;
-	if (observedMaps.get(map) !== observed || !mapSubscriptions.has(subscription) || attachments.has(subscription)) return;
+	if (observedMaps.get(map) !== observed || !mapSubscriptions.has(subscription) || attachments.has(subscription)) {
+		return;
+	}
 	attachments.set(subscription, undefined);
 	const dispose = subscription.attach(map);
 	if (attachments.has(subscription)) {
@@ -120,7 +140,9 @@ function attachMap(map: MapLibreMap, observed: ObservedMap, subscription: MapSub
 
 function connect(engine: HAMapEngine | undefined) {
 	const map = engine?._map;
-	if (!engine || typeof map?.getStyle !== 'function' || !mapSubscriptions.size || destroyedMaps.has(map)) return;
+	if (!engine || typeof map?.getStyle !== 'function' || !mapSubscriptions.size || destroyedMaps.has(map)) {
+		return;
+	}
 	let observed = observedMaps.get(map);
 	if (!observed) {
 		const attachments = new Map<MapSubscription, void | Dispose>();
@@ -130,7 +152,9 @@ function connect(engine: HAMapEngine | undefined) {
 			observedMaps.delete(map);
 			const remaining = [...attachments.values()];
 			attachments.clear();
-			for (const dispose of remaining) dispose?.();
+			for (const dispose of remaining) {
+				dispose?.();
+			}
 			styleObservers.get(map)?.stop();
 			restore();
 			return originalDestroy.apply(this, args);
@@ -138,13 +162,19 @@ function connect(engine: HAMapEngine | undefined) {
 		observed = {attachments, restore};
 		observedMaps.set(map, observed);
 	}
-	for (const subscription of [...mapSubscriptions]) attachMap(map, observed, subscription);
+	for (const subscription of [...mapSubscriptions]) {
+		attachMap(map, observed, subscription);
+	}
 }
 
 function scan(root: Document | ShadowRoot) {
 	for (const element of root.querySelectorAll('*')) {
-		if (element.localName === 'ha-map') connect((element as HAMapElement)._engine);
-		if (element.shadowRoot) scan(element.shadowRoot);
+		if (element.localName === 'ha-map') {
+			connect((element as HAMapElement)._engine);
+		}
+		if (element.shadowRoot) {
+			scan(element.shadowRoot);
+		}
 	}
 }
 
@@ -156,11 +186,17 @@ function handleEditingAvailable(event: Event) {
 export function onMap(attach: (map: MapLibreMap) => void | Dispose): Dispose {
 	const subscription: MapSubscription = {attach};
 	mapSubscriptions.add(subscription);
-	if (mapSubscriptions.size === 1) document.addEventListener('editing-available-changed', handleEditingAvailable, true);
-	for (const [map, observed] of [...observedMaps]) attachMap(map, observed, subscription);
+	if (mapSubscriptions.size === 1) {
+		document.addEventListener('editing-available-changed', handleEditingAvailable, true);
+	}
+	for (const [map, observed] of [...observedMaps]) {
+		attachMap(map, observed, subscription);
+	}
 	scan(document);
 	return () => {
-		if (!mapSubscriptions.delete(subscription)) return;
+		if (!mapSubscriptions.delete(subscription)) {
+			return;
+		}
 		const disposers: (void | Dispose)[] = [];
 		for (const {attachments} of observedMaps.values()) {
 			disposers.push(attachments.get(subscription));
@@ -168,9 +204,13 @@ export function onMap(attach: (map: MapLibreMap) => void | Dispose): Dispose {
 		}
 		if (!mapSubscriptions.size) {
 			document.removeEventListener('editing-available-changed', handleEditingAvailable, true);
-			for (const {restore} of observedMaps.values()) restore();
+			for (const {restore} of observedMaps.values()) {
+				restore();
+			}
 			observedMaps.clear();
 		}
-		for (const dispose of disposers) dispose?.();
+		for (const dispose of disposers) {
+			dispose?.();
+		}
 	};
 }

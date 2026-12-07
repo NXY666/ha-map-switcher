@@ -1,5 +1,5 @@
-import {TileMapProvider} from './tile-map-provider.js';
 import type {TileMapSpec} from './tile-map-provider.js';
+import {TileMapProvider} from './tile-map-provider.js';
 
 interface ArcgisTileOptions {
 	max_zoom: number;

@@ -30,7 +30,9 @@ function removeHABasemap(map: MapLibreMap, style: StyleSpecification) {
 function mountBasemap(map: MapLibreMap, basemap: Basemap): () => void {
 	const before = map.getStyle()!.layers[0]?.id;
 	const originalProjection = basemap.projection ? map.getProjection() : undefined;
-	if (basemap.projection) map.setProjection(basemap.projection);
+	if (basemap.projection) {
+		map.setProjection(basemap.projection);
+	}
 	for (const [id, source] of Object.entries(basemap.sources)) {
 		map.addSource(id, source);
 	}
@@ -41,12 +43,18 @@ function mountBasemap(map: MapLibreMap, basemap: Basemap): () => void {
 	return () => {
 		basemap.unmount?.();
 		for (const {id} of basemap.layers) {
-			if (map.getLayer(id)) map.removeLayer(id);
+			if (map.getLayer(id)) {
+				map.removeLayer(id);
+			}
 		}
 		for (const id of Object.keys(basemap.sources)) {
-			if (map.getSource(id)) map.removeSource(id);
+			if (map.getSource(id)) {
+				map.removeSource(id);
+			}
 		}
-		if (basemap.projection) map.setProjection(originalProjection!);
+		if (basemap.projection) {
+			map.setProjection(originalProjection!);
+		}
 	};
 }
 
@@ -74,6 +82,7 @@ export function replaceMap(provider: MapProvider): Dispose {
 
 		let stopped = false;
 		let hasStyleRound = false;
+
 		function attach(style: StyleSpecification): Dispose {
 			hasStyleRound = true;
 			let cancelled = false;
@@ -83,13 +92,20 @@ export function replaceMap(provider: MapProvider): Dispose {
 				disposeBasemap = mountBasemap(map, factory(map));
 			} else {
 				void ready.then(prepared => {
-					if (cancelled) return;
+					if (cancelled) {
+						return;
+					}
 					const currentStyle = map.getStyle();
-					if (!currentStyle) return;
+					if (!currentStyle) {
+						return;
+					}
 					removeHABasemap(map, currentStyle);
 					const dispose = mountBasemap(map, prepared(map));
-					if (cancelled) dispose();
-					else disposeBasemap = dispose;
+					if (cancelled) {
+						dispose();
+					} else {
+						disposeBasemap = dispose;
+					}
 				});
 			}
 			return () => {
@@ -102,7 +118,9 @@ export function replaceMap(provider: MapProvider): Dispose {
 		let stopStyle = onStyle(map, attach);
 		if (!factory) {
 			void ready.then(() => {
-				if (stopped || hasStyleRound || !map.getStyle()) return;
+				if (stopped || hasStyleRound || !map.getStyle()) {
+					return;
+				}
 				stopStyle();
 				stopStyle = onStyle(map, attach);
 			});
