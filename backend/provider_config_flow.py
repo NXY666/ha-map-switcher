@@ -254,16 +254,17 @@ def basemap_label(
     title: str | None = None,
 ) -> str:
     provider = _PROVIDER_FIELDS[provider_type](parameters)
-    provider_name = _provider_name(translations, provider_type)
     prefix = f"component.{DOMAIN}.selector"
     category = translations[f"{prefix}.basemap_category.options.{provider.category}"]
     if title is None:
+        provider_name = _provider_name(translations, provider_type)
         return f"{provider_name}\uff08{category}\uff09"
 
-    parts = [provider_name]
-    parts.extend(translations[f"{prefix}.basemap_tag.options.{tag}"] for tag in provider.tags)
-    parts.append(category)
-    return f"{title}\uff08{' / '.join(parts)}\uff09"
+    parts = [title, f"[{category}]"]
+    parts.extend(
+        f"[{translations[f'{prefix}.basemap_tag.options.{tag}']}]" for tag in provider.tags
+    )
+    return " ".join(parts)
 
 
 class BasemapSubentryFlow(ConfigSubentryFlow):
