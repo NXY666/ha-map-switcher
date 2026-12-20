@@ -54,6 +54,7 @@ function getBaiduView(map: MapLibreMap, sdk: any): { zoom: number; center: [numb
 }
 
 function prepareGL(gl: WebGL2RenderingContext) {
+	gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
 	gl.enable(gl.DEPTH_TEST);
 	gl.depthMask(true);
 	gl.depthFunc(gl.LEQUAL);
@@ -88,7 +89,6 @@ function withGLState<T>(gl: any, callback: () => T): T {
 	gl.bindVertexArray(null);
 	gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
 	gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-	gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 	const result = callback();
 	gl.useProgram(savedParameters.CURRENT_PROGRAM);
 	gl.bindVertexArray(savedParameters.VERTEX_ARRAY_BINDING);
@@ -233,6 +233,8 @@ function installRenderBridge(bootstrapMap: any, sdk: any) {
 			this._width = size.width;
 			this._height = size.height;
 		},
+
+		_updateCanvasSize() {},
 
 		_handleContextStatus() {},
 
