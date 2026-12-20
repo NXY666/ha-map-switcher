@@ -353,6 +353,8 @@ class BaiduLayer implements CustomLayerInterface {
 
 	declare onViewChange: () => void;
 
+	declare viewChanged: boolean;
+
 	declare gl: any;
 
 	declare stopAfterMainClear: () => void;
@@ -388,7 +390,10 @@ class BaiduLayer implements CustomLayerInterface {
 				this.map.triggerRepaint();
 			}
 		};
-		this.onViewChange = () => this.syncView();
+		this.onViewChange = () => {
+			this.viewChanged = true;
+			this.requestRepaint();
+		};
 	}
 
 	// 创建有实际尺寸的离屏数据容器，绘图仅使用宿主 canvas。
@@ -434,7 +439,7 @@ class BaiduLayer implements CustomLayerInterface {
 		}
 		map.on('move', this.onViewChange);
 		map.on('resize', this.onViewChange);
-		this.syncView();
+		this.onViewChange();
 	}
 
 	render() {}
@@ -471,14 +476,11 @@ class BaiduLayer implements CustomLayerInterface {
 		this.resizeContainer();
 		const heading = -this.map.getBearing(), tilt = this.map.getPitch();
 		const pixelRatio = this.gl.drawingBufferWidth / this.map.getCanvas().clientWidth;
-		this.withBaiduGL(() => {
-			this.baiduMap.config.ratio = pixelRatio;
-			this.baiduMap.checkResize();
-			this.baiduMap.centerAndZoomIn(new this.sdk.Point(...baiduView.center), baiduView.zoom, {noAnimation: true});
-			this.baiduMap.setHeading(heading, {noAnimation: true});
-			this.baiduMap.setTilt(tilt, {noAnimation: true});
-		});
-		this.requestRepaint();
+		this.baiduMap.config.ratio = pixelRatio;
+		this.baiduMap.checkResize();
+		this.baiduMap.centerAndZoomIn(new this.sdk.Point(...baiduView.center), baiduView.zoom, {noAnimation: true});
+		this.baiduMap.setHeading(heading, {noAnimation: true});
+		this.baiduMap.setTilt(tilt, {noAnimation: true});
 	}
 
 	resizeContainer() {
@@ -492,7 +494,10 @@ class BaiduLayer implements CustomLayerInterface {
 		const baiduMap = this.baiduMap, scene = baiduMap._webglMapScene, painter = baiduMap._webglPainter;
 		this.needsRepaint = false;
 		this.withBaiduGL(() => {
-			this.isUpdatingFrame = true;
+			if (this.viewChanged) {
+				this.viewChanged = false;
+				this.syncView();
+			}
 			const started = performance.now();
 			if (scene._statusChanged) {
 				scene._statusChanged = false;
@@ -509,19 +514,18 @@ class BaiduLayer implements CustomLayerInterface {
 			event.frameTime = performance.now() - started;
 			baiduMap.fire(event);
 			baiduMap.fire(new this.sdk.Event('onmapglidle'));
-			this.isUpdatingFrame = false;
 			const gl = this.gl;
 			gl.depthMask(true);
 			gl.stencilMask(255);
 			gl.clear(gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-		});
-		if (this.needsRepaint || scene._statusChanged) {
+		}, true);
+		if (this.needsRepaint || this.viewChanged || scene._statusChanged) {
 			this.requestRepaint();
 		}
 	}
 
 	// 仅记录官方隔离调用创建的对象，不接管宿主帧外的资源。
-	withBaiduGL<T>(callback: () => T): T | undefined {
+	withBaiduGL<T>(callback: () => T, isFrame = false): T | undefined {
 		if (this.isGuardingGL) {
 			return callback();
 		}
@@ -529,9 +533,24 @@ class BaiduLayer implements CustomLayerInterface {
 			return;
 		}
 		this.isGuardingGL = true;
+		this.isUpdatingFrame = isFrame;
 		const gl = this.gl, host = this;
+		try {
+			return this.runBaiduGL(callback);
+		} finally {
+			for (const name of host.glResources.keys()) {
+				delete gl['create' + name];
+				delete gl['delete' + name];
+			}
+			this.isGuardingGL = false;
+			this.isUpdatingFrame = false;
+		}
+	}
+
+	runBaiduGL<T>(callback: () => T): T {
+		const gl = this.gl;
 		// 受控绘制创建的图片在加载完成时恢复同一 GL 隔离环境。
-		const result = withLoadContext((invoke) => host.withBaiduGL(invoke), () => {
+		return withLoadContext((invoke) => this.withBaiduGL(invoke), () => {
 			for (const [name, objects] of this.glResources) {
 				for (const action of ['create', 'delete']) {
 					const method = action + name, original = gl[method];
@@ -546,16 +565,23 @@ class BaiduLayer implements CustomLayerInterface {
 					};
 				}
 			}
+			if (this.isUpdatingFrame) {
+				const painter = this.map.painter;
+				const context = painter.context;
+				context.setCustomLayerDefaults();
+				try {
+					prepareGL(gl);
+					return callback();
+				} finally {
+					context.setDirty();
+					painter.setBaseState();
+					context.bindFramebuffer.set(null);
+				}
+			}
 			return withGLState(gl, () => {
 				prepareGL(gl);
 				return callback();
 			});
 		});
-		for (const name of this.glResources.keys()) {
-			delete gl['create' + name];
-			delete gl['delete' + name];
-		}
-		this.isGuardingGL = false;
-		return result;
 	}
 }
